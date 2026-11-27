@@ -1,5 +1,6 @@
 package com.example.mse
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -25,6 +26,10 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.ScreenRotation
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -34,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -55,17 +62,37 @@ import com.example.mse.ui.screens.task13.SensorStreamsScreen
 import com.example.mse.ui.screens.task14.HydroObjectListScreen
 import com.example.mse.ui.screens.task15.HydroObjectSearchScreen
 import com.example.mse.ui.screens.task16.HydroMapScreen
+import com.example.mse.ui.screens.task17.SensorPanelScreen
+import com.example.mse.ui.screens.task18.NotificationsScreen
+import com.example.mse.ui.screens.task19.EnergyChartsScreen
+import com.example.mse.ui.screens.task20.TiltScreen
+import com.example.mse.data.notify.EXTRA_ALERT_ID
 import com.example.mse.ui.theme.MSETheme
 
 class MainActivity : ComponentActivity() {
+    // singleTop + onNewIntent: тап по сповіщенню, коли застосунок уже відкритий, переключає вкладку без нового екземпляра.
+    private val launchIntent = mutableStateOf<Intent?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        launchIntent.value = intent
         setContent {
             MSETheme {
-                MainAppScreen(initialTab = intent.getIntExtra("tab", 0))
+                val i = launchIntent.value
+                MainAppScreen(
+                    initialTab = i?.getIntExtra("tab", 0) ?: 0,
+                    alertId = i?.getIntExtra(EXTRA_ALERT_ID, -1)?.takeIf { it >= 0 },
+                    intentToken = i
+                )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        launchIntent.value = intent
     }
 }
 
@@ -77,8 +104,10 @@ data class NavigationTab(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MainAppScreen(initialTab: Int = 0) {
+fun MainAppScreen(initialTab: Int = 0, alertId: Int? = null, intentToken: Any? = null) {
     var selectedTabIndex by remember { mutableIntStateOf(initialTab) }
+    // Новий інтент (тап по сповіщенню) знову виставляє вкладку, навіть якщо користувач встиг її змінити.
+    LaunchedEffect(intentToken) { selectedTabIndex = initialTab }
 
     val tabs = listOf(
         NavigationTab(
@@ -160,6 +189,26 @@ fun MainAppScreen(initialTab: Int = 0) {
             title = "Task 16: GPS і мапа",
             icon = Icons.Default.Map,
             screen = { HydroMapScreen() }
+        ),
+        NavigationTab(
+            title = "Task 17: Панель датчиків",
+            icon = Icons.Default.Speed,
+            screen = { SensorPanelScreen() }
+        ),
+        NavigationTab(
+            title = "Task 18: Сповіщення",
+            icon = Icons.Default.Notifications,
+            screen = { NotificationsScreen(alertId) }
+        ),
+        NavigationTab(
+            title = "Task 19: Графіки",
+            icon = Icons.Default.BarChart,
+            screen = { EnergyChartsScreen() }
+        ),
+        NavigationTab(
+            title = "Task 20: Нахил",
+            icon = Icons.Default.ScreenRotation,
+            screen = { TiltScreen() }
         )
     )
 
